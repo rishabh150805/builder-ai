@@ -1,4 +1,9 @@
+import dns from "node:dns";
 import mongoose from "mongoose";
+
+if (!process.env.VERCEL) {
+    dns.setServers(["1.1.1.1", "8.8.8.8"]);
+}
 
 let cached = global.mongoose;
 if (!cached) {
