@@ -1,4 +1,3 @@
-
 import express from "express";
 import "dotenv/config";
 import cors from "cors";
@@ -25,6 +24,16 @@ app.get("/", (req, res) => {
     res.send("Server is Live!");
 });
 
+// Connect to MongoDB before handling /api routes
+app.use("/api", async (_req, _res, next) => {
+    try {
+        await connectToDatabase();
+        next();
+    } catch (error) {
+        next(error);
+    }
+});
+
 app.use("/api/auth", authRouter);
 app.use("/api/projects", projectRouter);
 
@@ -33,9 +42,6 @@ app.use((err, _req, res, _next) => {
     console.error(`[Error] ${err.message}`);
     res.status(500).json({ error: err.message });
 });
-
-// Connect to MongoDB
-await connectToDatabase();
 
 // Run locally, but let Vercel handle requests in production
 if (!process.env.VERCEL) {

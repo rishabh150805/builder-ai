@@ -1,25 +1,32 @@
-
 import mongoose from "mongoose";
 
-let isConnected = false;
+let cached = global.mongoose;
+if (!cached) {
+    cached = global.mongoose = { conn: null, promise: null };
+}
 
 export async function connectToDatabase() {
-    if (isConnected && mongoose.connection.readyState === 1) {
-        return;
+    if (cached.conn && mongoose.connection.readyState === 1) {
+        return cached.conn;
     }
 
     if (!process.env.MONGODB_URI) {
         throw new Error("MONGODB_URI is missing");
     }
 
+    if (!cached.promise) {
+        cached.promise = mongoose.connect(process.env.MONGODB_URI, {
+            serverSelectionTimeoutMS: 5000,
+            bufferCommands: false,
+        });
+    }
+
     try {
-        await mongoose.connect(process.env.MONGODB_URI);
-
-        isConnected = mongoose.connection.readyState === 1;
-
+        cached.conn = await cached.promise;
         console.log("Successfully connected to MongoDB.");
+        return cached.conn;
     } catch (error) {
-        isConnected = false;
+        cached.promise = null;
         console.error("MongoDB connection error:", error.message);
         throw error;
     }
