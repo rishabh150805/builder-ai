@@ -8,12 +8,15 @@ import authRouter from "./routes/authRoutes.js";
 import projectRouter from "./routes/projectRoutes.js";
 
 const app = express();
+app.set("trust proxy", 1);
+
+const allowedOrigins = (process.env.ORIGINS || "")
+    .split(",")
+    .map((origin) => origin.trim().replace(/\/+$/, ""))
+    .filter(Boolean);
 
 app.use(cors({
-    origin: (process.env.ORIGINS || "")
-        .split(",")
-        .map(origin => origin.trim())
-        .filter(Boolean),
+    origin: allowedOrigins,
     credentials: true
 }));
 
