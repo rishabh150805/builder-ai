@@ -3,16 +3,22 @@ import jwt from 'jsonwebtoken'
 
 const JWT_SECRET  = process.env.JWT_SECRET || "fallback_secret"
 
-// Helper to set cookie
+const isProd = process.env.NODE_ENV === "production"
+
+const cookieOptions = {
+    httpOnly: true,
+    secure: isProd,
+    sameSite: isProd ? "none" : "lax",
+    path: "/",
+}
+
 const setSessionCookie = (res, payload)=>{
     const token = jwt.sign(payload, JWT_SECRET, {expiresIn: "30d"})
     res.cookie('token', token, {
-        httpOnly: true,
-        secure: process.env.NODE_ENV === "production",
-        sameSite: "lax",
-        maxAge: 30 * 24 * 60 * 60 * 1000, // 30 days
-        path: "/",
+        ...cookieOptions,
+        maxAge: 30 * 24 * 60 * 60 * 1000,
     })
+    return token
 }
 
 export async function register(req, res){
@@ -36,10 +42,11 @@ export async function register(req, res){
         password
     })
 
-    setSessionCookie(res, {userId: user._id.toString(), email: user.email})
+    const token = setSessionCookie(res, {userId: user._id.toString(), email: user.email})
 
     res.status(201).json({
-        user: {
+       token,
+       user: {
             _id: user._id,
             name: user.name,
             email: user.email
@@ -67,10 +74,11 @@ export async function login(req, res){
         return;
     }
 
-    setSessionCookie(res, {userId: user._id.toString(), email: user.email})
+    const token = setSessionCookie(res, {userId: user._id.toString(), email: user.email})
 
     res.status(201).json({
-        user: {
+         token,
+         user: {
             _id: user._id,
             name: user.name,
             email: user.email
@@ -80,11 +88,8 @@ export async function login(req, res){
 
 export async function logout(_req, res){
     res.cookie("token", "", {
-        httpOnly: true,
-        secure: process.env.NODE_ENV === "production",
-        sameSite: "lax",
-        maxAge: 0,
-        path: "/",
+    ...cookieOptions,
+    maxAge: 0,
     })
     res.json({success: true})
 }

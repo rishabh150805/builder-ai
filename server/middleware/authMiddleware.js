@@ -1,7 +1,9 @@
 import jwt from "jsonwebtoken";
 
 export function authMiddleware(req, res, next){
-    const token = req.cookies.token;
+    const header = req.headers.authorization || "";
+    const bearer = header.startsWith("Bearer ") ? header.slice(7) : null;
+    const token = req.cookies?.token || bearer;
 
     if(!token){
         return res.status(401).json({ error: "Access denied. No session token provided." });

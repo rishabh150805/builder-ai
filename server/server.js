@@ -7,10 +7,14 @@ import authRouter from "./routes/authRoutes.js";
 import projectRouter from "./routes/projectRoutes.js";
 
 const app = express();
+app.set("trust proxy", 1)
 
 await connectToDatabase()
 
-app.use(cors({origin: process.env.ORIGINS.split(","), credentials: true}))
+app.use(cors({
+    origin: (process.env.ORIGINS || "").split(",").map(o => o.trim()).filter(Boolean),
+    credentials: true
+}))
 app.use(cookieParser())
 app.use(express.json())
 
